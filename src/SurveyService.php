@@ -121,12 +121,19 @@ final class SurveyService
             : (string) ($option['label_ar'] ?? $option['value'] ?? '');
     }
 
-    public static function composeAnswer(array $question, string $choice, string $extra): string
+    public static function composeAnswer(array $question, string $choice, string $extra, string $follow = ''): string
     {
         $choice = trim($choice);
         $extra = trim($extra);
+        $follow = trim($follow);
         if ($choice === '') {
             return '';
+        }
+        if ($follow !== '') {
+            if ($extra !== '') {
+                return $choice . ': ' . $follow . ': ' . $extra;
+            }
+            return $choice . ': ' . $follow;
         }
         if (self::choiceNeedsExtra($question, $choice) && $extra !== '') {
             return $choice . ': ' . $extra;
@@ -138,7 +145,9 @@ final class SurveyService
     {
         $text = trim($text);
         $choice = $text;
+        $follow = '';
         $extra = '';
+        $rest = '';
         foreach (self::questionOptions($question) as $option) {
             $value = (string) ($option['value'] ?? '');
             if ($value === '') {
@@ -151,27 +160,53 @@ final class SurveyService
             $prefix = $value . ': ';
             if (str_starts_with($text, $prefix)) {
                 $choice = $value;
-                $extra = trim(substr($text, strlen($prefix)));
+                $rest = trim(substr($text, strlen($prefix)));
                 break;
             }
         }
-        return ['choice' => $choice, 'extra' => $extra];
+        $extraOptions = self::extraOptions($question, $choice);
+        if ($extraOptions && $rest !== '') {
+            foreach ($extraOptions as $option) {
+                $value = (string) ($option['value'] ?? '');
+                if ($value === '') {
+                    continue;
+                }
+                if ($rest === $value) {
+                    $follow = $value;
+                    break;
+                }
+                $prefix = $value . ': ';
+                if (str_starts_with($rest, $prefix)) {
+                    $follow = $value;
+                    $extra = trim(substr($rest, strlen($prefix)));
+                    break;
+                }
+            }
+            if ($follow === '') {
+                $extra = $rest;
+            }
+        } else {
+            $extra = $rest;
+        }
+        return ['choice' => $choice, 'follow' => $follow, 'extra' => $extra];
     }
 
     public static function postedAnswers(array $post, array $questions): array
     {
         $raw = is_array($post['answers'] ?? null) ? $post['answers'] : [];
         $extras = is_array($post['answers_extra'] ?? null) ? $post['answers_extra'] : [];
+        $follows = is_array($post['answers_follow'] ?? null) ? $post['answers_follow'] : [];
         $answers = [];
         foreach ($questions as $question) {
             $qid = (int) $question['id'];
             $choice = trim((string) ($raw[$qid] ?? $raw[(string) $qid] ?? ''));
             $extra = trim((string) ($extras[$qid] ?? $extras[(string) $qid] ?? ''));
+            $follow = trim((string) ($follows[$qid] ?? $follows[(string) $qid] ?? ''));
             if (self::questionType($question) === 'text') {
                 $answers[$qid] = $choice;
                 continue;
             }
-            $answers[$qid] = self::composeAnswer($question, $choice, $extra);
+            $answers[$qid] = self::composeAnswer($question, $choice, $extra, $follow);
         }
         return $answers;
     }
@@ -180,6 +215,50 @@ final class SurveyService
     {
         foreach (self::questionOptions($question) as $option) {
             if ((string) ($option['value'] ?? '') === $choice) {
+                return !empty($option['has_extra']);
+            }
+        }
+        return false;
+    }
+
+    public static function extraOptions(array $question, string $choice = ''): array
+    {
+        foreach (self::questionOptions($question) as $option) {
+            $opts = $option['extra_options'] ?? null;
+            if (!is_array($opts) || $opts === []) {
+                continue;
+            }
+            if ($choice === '' || (string) ($option['value'] ?? '') === $choice) {
+                return $opts;
+            }
+        }
+        return [];
+    }
+
+    public static function extraIsRequired(array $question, string $choice): bool
+    {
+        foreach (self::questionOptions($question) as $option) {
+            if ((string) ($option['value'] ?? '') !== $choice) {
+                continue;
+            }
+            if (empty($option['has_extra'])) {
+                return false;
+            }
+            if (array_key_exists('extra_required', $option)) {
+                return !empty($option['extra_required']);
+            }
+            if (!empty($option['extra_options']) && is_array($option['extra_options'])) {
+                return false;
+            }
+            return true;
+        }
+        return false;
+    }
+
+    public static function followNeedsExtra(array $extraOptions, string $follow): bool
+    {
+        foreach ($extraOptions as $option) {
+            if ((string) ($option['value'] ?? '') === $follow) {
                 return !empty($option['has_extra']);
             }
         }
@@ -254,7 +333,7 @@ final class SurveyService
                 $errors['answers'][$qid] = t('required');
                 continue;
             }
-            if ($parsed['choice'] !== '' && self::choiceNeedsExtra($question, $parsed['choice']) && $parsed['extra'] === '') {
+            if ($parsed['choice'] !== '' && self::extraIsRequired($question, $parsed['choice']) && $parsed['extra'] === '') {
                 $errors['answers_extra'][$qid] = t('required');
             }
         }

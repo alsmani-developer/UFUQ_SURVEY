@@ -194,7 +194,7 @@ final class Database
             ['مدى اهتمام الموظفين بالعميل ومتابعته وحل المشكلات', 'Staff attention, follow-up, and problem solving'],
             ['نظافة الفرع والطاولات والأرضيات ومنطقة الخدمة', 'Cleanliness of the branch, tables, floors, and service area'],
             ['نظافة وترتيب الواجهة الخارجية ومدى الاهتمام بمظهر الفرع', 'Exterior cleanliness, order, and branch appearance'],
-            ['وقت تجهيز الطلب من وقت استلام الفاتورة', 'Order prep time after receiving the invoice'],
+            ['كم استغرق من الوقت تجهيز طلبك واستلامه؟', 'How long did it take to prepare and receive your order?'],
             ['تقييم جودة المنتج', 'Product quality'],
             [
                 'هل لاحظت وجود أي إزعاج أثناء الزيارة؟',
@@ -214,9 +214,19 @@ final class Database
     public static function inconvenienceOptionsJson(): string
     {
         return json_encode([
-            ['value' => 'الموظفين', 'label_ar' => 'الموظفين', 'label_en' => 'Staff', 'has_extra' => false],
-            ['value' => 'مناديب التوصيل', 'label_ar' => 'مناديب التوصيل', 'label_en' => 'Delivery representatives', 'has_extra' => false],
-            ['value' => 'اخرى', 'label_ar' => 'اخرى', 'label_en' => 'Other', 'has_extra' => true],
+            [
+                'value' => 'نعم',
+                'label_ar' => 'نعم',
+                'label_en' => 'Yes',
+                'has_extra' => true,
+                'extra_required' => false,
+                'extra_options' => [
+                    ['value' => 'الموظفين', 'label_ar' => 'الموظفين', 'label_en' => 'Staff'],
+                    ['value' => 'مناديب التوصيل', 'label_ar' => 'مناديب التوصيل', 'label_en' => 'Delivery representatives'],
+                    ['value' => 'اخرى', 'label_ar' => 'اخرى', 'label_en' => 'Other', 'has_extra' => true],
+                ],
+            ],
+            ['value' => 'لا', 'label_ar' => 'لا', 'label_en' => 'No', 'has_extra' => false],
         ], JSON_UNESCAPED_UNICODE);
     }
 
@@ -249,6 +259,14 @@ final class Database
             self::otherNotesOptionsJson(),
             '%ملاحظات أخرى%',
             '%other notes%',
+        ]);
+        $pdo->prepare(
+            'UPDATE questions SET title_ar = ?, title_en = ? WHERE title_ar LIKE ? OR title_en LIKE ?'
+        )->execute([
+            'كم استغرق من الوقت تجهيز طلبك واستلامه؟',
+            'How long did it take to prepare and receive your order?',
+            '%وقت تجهيز الطلب%',
+            '%prep time after receiving%',
         ]);
     }
 

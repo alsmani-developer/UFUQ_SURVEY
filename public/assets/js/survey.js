@@ -131,6 +131,16 @@
       const selected = form.querySelector('[name="' + name + '"]:checked');
       const show = !!(selected && selected.getAttribute("data-extra-trigger") === "1");
       wrap.hidden = !show;
+      const followExtra = wrap.querySelector(".question-follow-extra");
+      const followName = wrap.getAttribute("data-follow-name");
+      if (followExtra) {
+        const followSel = followName ? form.querySelector('[name="' + followName + '"]:checked') : null;
+        followExtra.hidden = !(show && followSel && followSel.getAttribute("data-extra-trigger") === "1");
+        wrap.querySelectorAll("textarea").forEach(function (ta) {
+          ta.required = false;
+        });
+        return;
+      }
       const ta = wrap.querySelector("textarea");
       if (ta) ta.required = show;
     });
@@ -138,7 +148,9 @@
 
   form.addEventListener("change", function (e) {
     const t = e.target;
-    if (t && t.name && String(t.name).indexOf("answers[") === 0) {
+    if (!t || !t.name) return;
+    const n = String(t.name);
+    if (n.indexOf("answers[") === 0 || n.indexOf("answers_follow[") === 0) {
       syncExtras();
     }
   });
@@ -267,4 +279,123 @@
   }
 
   form.querySelectorAll("input.js-photos").forEach(bindPhotoField);
+})();
+
+(function () {
+  const form = document.getElementById("survey-form");
+  if (!form) return;
+  const requiredMsg = form.getAttribute("data-required-msg") || "";
+  const phoneMsg = form.getAttribute("data-phone-msg") || "";
+  const submittingMsg = form.getAttribute("data-submitting") || "";
+  const btn = form.querySelector('button[type="submit"]');
+
+  function clearClientErrors() {
+    form.querySelectorAll(".js-client-error").forEach(function (el) {
+      el.remove();
+    });
+  }
+
+  function mark(el, msg) {
+    if (!el) return null;
+    const p = document.createElement("p");
+    p.className = "field-error js-client-error";
+    p.textContent = msg;
+    const field = el.closest(".field") || el.closest(".question-block");
+    if (field) {
+      field.appendChild(p);
+      return field;
+    }
+    const row = el.closest(".choice-row");
+    if (row && row.parentNode) {
+      row.parentNode.insertBefore(p, row.nextSibling);
+      return row;
+    }
+    if (el.parentNode) {
+      el.parentNode.insertBefore(p, el.nextSibling);
+      return el;
+    }
+    return el;
+  }
+
+  function radioChecked(name) {
+    return !!form.querySelector('[name="' + name + '"]:checked');
+  }
+
+  function validate() {
+    clearClientErrors();
+    const invalid = [];
+    function needRadio(name) {
+      if (!radioChecked(name)) {
+        invalid.push(mark(form.querySelector('[name="' + name + '"]'), requiredMsg));
+      }
+    }
+    needRadio("brand_id");
+    needRadio("region_id");
+    needRadio("branch_id");
+    ["name", "visit_date", "visit_time"].forEach(function (name) {
+      const el = form.querySelector('[name="' + name + '"]');
+      if (el && !String(el.value || "").trim()) {
+        invalid.push(mark(el, requiredMsg));
+      }
+    });
+    const phone = form.querySelector('[name="phone"]');
+    if (phone) {
+      const v = String(phone.value || "").replace(/\s+/g, "");
+      if (!/^05\d{8}$/.test(v)) {
+        invalid.push(mark(phone, phoneMsg));
+      }
+    }
+    form.querySelectorAll(".question-block[data-required='1']").forEach(function (block) {
+      const topRadios = Array.from(block.querySelectorAll('.question-choices input[type="radio"]')).filter(function (r) {
+        return !r.closest(".question-extra");
+      });
+      if (topRadios.length) {
+        if (!form.querySelector('[name="' + topRadios[0].name + '"]:checked')) {
+          invalid.push(mark(block, requiredMsg));
+        }
+      } else {
+        const ta = block.querySelector('textarea[name^="answers["]');
+        if (ta && !String(ta.value || "").trim()) {
+          invalid.push(mark(block, requiredMsg));
+        }
+      }
+      const extra = block.querySelector(".question-extra");
+      if (extra && !extra.hidden) {
+        extra.querySelectorAll("textarea[required]").forEach(function (ta) {
+          if (!String(ta.value || "").trim()) {
+            invalid.push(mark(block, requiredMsg));
+          }
+        });
+      }
+    });
+    return invalid.filter(Boolean);
+  }
+
+  function scrollToEl(el) {
+    if (!el || typeof el.scrollIntoView !== "function") return;
+    el.scrollIntoView({ behavior: "smooth", block: "center" });
+  }
+
+  const serverErr = document.querySelector(".field-error, .flash-error");
+  if (serverErr) {
+    scrollToEl(serverErr.closest(".field") || serverErr.closest(".question-block") || serverErr);
+  }
+
+  form.addEventListener("submit", function (e) {
+    if (form.dataset.loading === "1") {
+      e.preventDefault();
+      return;
+    }
+    const invalid = validate();
+    if (invalid.length) {
+      e.preventDefault();
+      scrollToEl(invalid[0]);
+      return;
+    }
+    form.dataset.loading = "1";
+    if (btn) {
+      btn.classList.add("is-loading");
+      if (submittingMsg) btn.textContent = submittingMsg;
+    }
+  });
 })();

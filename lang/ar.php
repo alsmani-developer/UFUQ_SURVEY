@@ -28,6 +28,7 @@ return [
     'ratings_title' => 'استبيان تجربة العميل',
     'answer_placeholder' => 'اكتب وصفك وملاحظاتك هنا',
     'explain_note' => 'وضّح الملاحظة',
+    'inconvenience_source' => 'مصدر الإزعاج',
     'question_text' => 'نص السؤال',
     'questions' => 'الأسئلة',
     'is_required' => 'مطلوب',
@@ -47,6 +48,7 @@ return [
     'too_many_files' => 'يمكن إرفاق 12 صورة كحد أقصى.',
 
     'submit' => 'إرسال التقييم',
+    'submitting' => 'جاري الإرسال…',
     'required' => 'هذا الحقل مطلوب',
     'invalid_phone' => 'أدخل رقم جوال سعودي يبدأ بـ 05 ويتكون من 10 أرقام.',
     'submit_error' => 'تعذر إرسال التقييم. حاول مرة أخرى.',

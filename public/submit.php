@@ -78,8 +78,6 @@ if ($hasUpload('invoice')) {
     if (!$invoiceUpload['ok']) {
         $errors['invoice'] = $invoiceUpload['errors'][0] ?? t('submit_error');
     }
-} else {
-    $errors['invoice'] = t('invoice_required');
 }
 
 if ($errors) {
@@ -90,7 +88,7 @@ if ($errors) {
     }
     if (!empty($errors['photos'])) {
         $_SESSION['form_banner'] = $errors['photos'];
-    } elseif (!empty($errors['invoice']) && $errors['invoice'] !== t('invoice_required')) {
+    } elseif (!empty($errors['invoice'])) {
         $_SESSION['form_banner'] = $errors['invoice'];
     }
     redirect('index.php');

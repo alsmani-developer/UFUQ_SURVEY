@@ -558,13 +558,21 @@ select:focus-visible {
 }
 
 .invoice-block .file-grid {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(140px, 220px);
 }
 
 @media (min-width: 640px) {
   .invoice-block .file-grid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(160px, 200px));
   }
+}
+
+.invoice-block .photo-frame {
+  aspect-ratio: 3 / 4;
+}
+
+.invoice-block .photo-frame img {
+  object-fit: contain;
 }
 
 .file-grid {
@@ -703,6 +711,32 @@ select:focus-visible {
 
 .btn-primary:hover {
   background: #1f1f1f;
+}
+
+.btn-primary.is-loading,
+.btn-primary:disabled {
+  opacity: 0.78;
+  cursor: wait;
+  pointer-events: none;
+}
+
+.btn-primary.is-loading::after {
+  content: "";
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  margin-inline-start: 10px;
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  border-top-color: #fff;
+  border-radius: 50%;
+  vertical-align: -0.15em;
+  animation: btn-spin 0.7s linear infinite;
+}
+
+@keyframes btn-spin {
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 .btn {
@@ -928,6 +962,7 @@ html[dir="rtl"] .response-invoice {
 
 .invoice-gallery {
   grid-template-columns: 1fr;
+  max-width: 280px;
 }
 
 .invoice-gallery a {
@@ -935,6 +970,7 @@ html[dir="rtl"] .response-invoice {
 }
 
 .invoice-gallery img {
+  width: 100%;
   height: auto;
   max-height: 720px;
   object-fit: contain;

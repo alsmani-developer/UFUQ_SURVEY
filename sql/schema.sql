@@ -150,7 +150,7 @@ SELECT * FROM (
   UNION ALL SELECT 'مدى اهتمام الموظفين بالعميل ومتابعته وحل المشكلات', 'Staff attention, follow-up, and problem solving', 5, 1, 1
   UNION ALL SELECT 'نظافة الفرع والطاولات والأرضيات ومنطقة الخدمة', 'Cleanliness of the branch, tables, floors, and service area', 6, 1, 1
   UNION ALL SELECT 'نظافة وترتيب الواجهة الخارجية ومدى الاهتمام بمظهر الفرع', 'Exterior cleanliness, order, and branch appearance', 7, 1, 1
-  UNION ALL SELECT 'وقت تجهيز الطلب من وقت استلام الفاتورة', 'Order prep time after receiving the invoice', 8, 1, 1
+  UNION ALL SELECT 'كم استغرق من الوقت تجهيز طلبك واستلامه؟', 'How long did it take to prepare and receive your order?', 8, 1, 1
   UNION ALL SELECT 'تقييم جودة المنتج', 'Product quality', 9, 1, 1
   UNION ALL SELECT 'هل لاحظت وجود أي إزعاج أثناء الزيارة', 'Did you notice any inconvenience during the visit', 10, 1, 1
   UNION ALL SELECT 'هل يوجد أي ملاحظات أخرى', 'Any other notes', 11, 1, 1

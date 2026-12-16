@@ -28,6 +28,7 @@ return [
     'ratings_title' => 'Customer experience survey',
     'answer_placeholder' => 'Write your description and notes here',
     'explain_note' => 'Explain the note',
+    'inconvenience_source' => 'Source of inconvenience',
     'question_text' => 'Question text',
     'questions' => 'Questions',
     'is_required' => 'Required',
@@ -47,6 +48,7 @@ return [
     'too_many_files' => 'You can attach up to 12 images.',
 
     'submit' => 'Submit rating',
+    'submitting' => 'Submitting…',
     'required' => 'This field is required',
     'invalid_phone' => 'Enter a Saudi mobile number starting with 05 (10 digits).',
     'submit_error' => 'Could not submit the survey. Please try again.',

@@ -37,7 +37,7 @@ $answerVal = static function (int $id) use ($old): string {
 $invoiceAfterId = null;
 foreach ($questions as $q) {
     $titleAr = (string) ($q['title_ar'] ?? '');
-    if (str_contains($titleAr, 'وقت تجهيز الطلب')) {
+    if (str_contains($titleAr, 'تجهيز طلبك')) {
         $invoiceAfterId = (int) $q['id'];
         break;
     }
@@ -45,7 +45,7 @@ foreach ($questions as $q) {
 if ($invoiceAfterId === null) {
     foreach ($questions as $q) {
         $titleAr = (string) ($q['title_ar'] ?? '');
-        if (str_contains($titleAr, 'استلام الطلب')) {
+        if (str_contains($titleAr, 'وقت تجهيز')) {
             $invoiceAfterId = (int) $q['id'];
             break;
         }
@@ -113,7 +113,7 @@ render_layout_start(t('survey_title'));
         <p class="flash-error banner"><?= e($banner) ?></p>
     <?php endif; ?>
 
-    <form id="survey-form" class="survey-form" method="post" action="<?= e(url('submit.php')) ?>" enctype="multipart/form-data" novalidate>
+    <form id="survey-form" class="survey-form" method="post" action="<?= e(url('submit.php')) ?>" enctype="multipart/form-data" novalidate data-required-msg="<?= e(t('required')) ?>" data-phone-msg="<?= e(t('invalid_phone')) ?>" data-submitting="<?= e(t('submitting')) ?>">
         <?= csrf_field() ?>
 
         <section class="card">
@@ -187,8 +187,11 @@ render_layout_start(t('survey_title'));
                 $qType = SurveyService::questionType($question);
                 $qOptions = SurveyService::questionOptions($question);
                 $parsed = SurveyService::parseAnswer($question, $answerVal($qid));
+                $extraOptions = SurveyService::extraOptions($question);
+                $showExtra = SurveyService::choiceNeedsExtra($question, $parsed['choice']);
+                $showFollowExtra = $extraOptions && SurveyService::followNeedsExtra($extraOptions, $parsed['follow'] ?? '');
                 ?>
-                <div class="field question-block">
+                <div class="field question-block"<?= !empty($question['is_required']) ? ' data-required="1"' : '' ?>>
                     <span class="label">
                         <?= e(SurveyService::localizedQuestion($question)) ?>
                         <?php if (empty($question['is_required'])): ?><small class="muted"><?= e(t('optional')) ?></small><?php endif; ?>
@@ -211,11 +214,36 @@ render_layout_start(t('survey_title'));
                             <?php endforeach; ?>
                         </div>
                         <?php if (!empty($errors['answers'][$qid])): ?><p class="field-error"><?= e($errors['answers'][$qid]) ?></p><?php endif; ?>
-                        <label class="question-extra" data-extra-for="answers[<?= $qid ?>]" <?= SurveyService::choiceNeedsExtra($question, $parsed['choice']) ? '' : ' hidden' ?>>
-                            <span class="label"><?= e(t('explain_note')) ?></span>
-                            <textarea name="answers_extra[<?= $qid ?>]" rows="3" placeholder="<?= e(t('answer_placeholder')) ?>"><?= e($parsed['extra']) ?></textarea>
-                            <?php if (!empty($errors['answers_extra'][$qid])): ?><span class="field-error"><?= e($errors['answers_extra'][$qid]) ?></span><?php endif; ?>
-                        </label>
+                        <div class="question-extra" data-extra-for="answers[<?= $qid ?>]" data-follow-name="answers_follow[<?= $qid ?>]" <?= $showExtra ? '' : ' hidden' ?>>
+                            <?php if ($extraOptions): ?>
+                                <span class="label"><?= e(t('inconvenience_source')) ?> <small class="muted"><?= e(t('optional')) ?></small></span>
+                                <div class="choice-row question-choices">
+                                    <?php foreach ($extraOptions as $option): ?>
+                                        <?php $optVal = (string) ($option['value'] ?? ''); ?>
+                                        <label class="choice">
+                                            <input
+                                                type="radio"
+                                                name="answers_follow[<?= $qid ?>]"
+                                                value="<?= e($optVal) ?>"
+                                                <?= ($parsed['follow'] ?? '') === $optVal ? ' checked' : '' ?>
+                                                <?= !empty($option['has_extra']) ? ' data-extra-trigger="1"' : '' ?>
+                                            >
+                                            <span><?= e(SurveyService::optionLabel($option)) ?></span>
+                                        </label>
+                                    <?php endforeach; ?>
+                                </div>
+                                <label class="question-follow-extra" <?= $showFollowExtra ? '' : ' hidden' ?>>
+                                    <span class="label"><?= e(t('explain_note')) ?> <small class="muted"><?= e(t('optional')) ?></small></span>
+                                    <textarea name="answers_extra[<?= $qid ?>]" rows="3" placeholder="<?= e(t('answer_placeholder')) ?>"><?= e($parsed['extra']) ?></textarea>
+                                </label>
+                            <?php else: ?>
+                                <label>
+                                    <span class="label"><?= e(t('explain_note')) ?></span>
+                                    <textarea name="answers_extra[<?= $qid ?>]" rows="3" placeholder="<?= e(t('answer_placeholder')) ?>"><?= e($parsed['extra']) ?></textarea>
+                                    <?php if (!empty($errors['answers_extra'][$qid])): ?><span class="field-error"><?= e($errors['answers_extra'][$qid]) ?></span><?php endif; ?>
+                                </label>
+                            <?php endif; ?>
+                        </div>
                     <?php else: ?>
                         <textarea name="answers[<?= $qid ?>]" rows="3" placeholder="<?= e(t('answer_placeholder')) ?>"<?= !empty($question['is_required']) ? ' required' : '' ?>><?= e($answerVal($qid)) ?></textarea>
                         <?php if (!empty($errors['answers'][$qid])): ?><span class="field-error"><?= e($errors['answers'][$qid]) ?></span><?php endif; ?>
@@ -223,13 +251,13 @@ render_layout_start(t('survey_title'));
                 </div>
                 <?php if ($invoiceAfterId !== null && $qid === $invoiceAfterId): ?>
                     <div class="field question-block invoice-block">
-                        <?php $renderPhotoField('invoice', 'invoice[]', t('invoice_label'), 4, true); ?>
+                        <?php $renderPhotoField('invoice', 'invoice[]', t('invoice_label'), 4, false); ?>
                     </div>
                 <?php endif; ?>
             <?php endforeach; ?>
             <?php if ($invoiceAfterId === null): ?>
                 <div class="field question-block invoice-block">
-                    <?php $renderPhotoField('invoice', 'invoice[]', t('invoice_label'), 4, true); ?>
+                    <?php $renderPhotoField('invoice', 'invoice[]', t('invoice_label'), 4, false); ?>
                 </div>
             <?php endif; ?>
         </section>
