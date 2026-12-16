@@ -1,0 +1,208 @@
+<?php
+
+declare(strict_types=1);
+
+define('BASE_PATH', dirname(__DIR__));
+define('PUBLIC_PATH', BASE_PATH . '/public');
+
+$configFile = BASE_PATH . '/src/config.php';
+if (!is_file($configFile)) {
+    $configFile = BASE_PATH . '/src/config.example.php';
+}
+$GLOBALS['config'] = require $configFile;
+
+if (session_status() !== PHP_SESSION_ACTIVE) {
+    session_start();
+}
+
+require_once BASE_PATH . '/src/Database.php';
+require_once BASE_PATH . '/src/I18n.php';
+require_once BASE_PATH . '/src/Auth.php';
+require_once BASE_PATH . '/src/UploadService.php';
+require_once BASE_PATH . '/src/SurveyService.php';
+require_once BASE_PATH . '/src/Settings.php';
+
+I18n::init();
+
+function e(?string $value): string
+{
+    return htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+}
+
+function web_public_prefix(): string
+{
+    static $cached = null;
+    if ($cached !== null) {
+        return $cached;
+    }
+    $doc = rtrim(str_replace('\\', '/', (string) ($_SERVER['DOCUMENT_ROOT'] ?? '')), '/');
+    if ($doc !== '' && is_file($doc . '/assets/css/app.css')) {
+        $cached = '';
+        return $cached;
+    }
+    if ($doc !== '' && is_file($doc . '/public/assets/css/app.css')) {
+        $cached = '/public';
+        return $cached;
+    }
+    $cached = '';
+    return $cached;
+}
+
+function url(string $path = ''): string
+{
+    $base = rtrim((string) ($GLOBALS['config']['base_url'] ?? ''), '/');
+    $path = ltrim($path, '/');
+    $prefix = web_public_prefix();
+    if ($prefix !== '' && $base !== '' && str_ends_with($base, $prefix)) {
+        $prefix = '';
+    }
+    if ($base === '') {
+        return ($prefix !== '' ? $prefix : '') . '/' . $path;
+    }
+    return $base . $prefix . '/' . $path;
+}
+
+function csrf_token(): string
+{
+    if (empty($_SESSION['csrf'])) {
+        $_SESSION['csrf'] = bin2hex(random_bytes(32));
+    }
+    return $_SESSION['csrf'];
+}
+
+function csrf_field(): string
+{
+    return '<input type="hidden" name="_csrf" value="' . e(csrf_token()) . '">';
+}
+
+function csrf_verify(): bool
+{
+    $token = $_POST['_csrf'] ?? '';
+    return is_string($token) && hash_equals($_SESSION['csrf'] ?? '', $token);
+}
+
+function redirect(string $path): never
+{
+    header('Location: ' . url($path));
+    exit;
+}
+
+function place_name(array $row, string $arKey, string $enKey): string
+{
+    return I18n::locale() === 'en' ? (string) $row[$enKey] : (string) $row[$arKey];
+}
+
+function brand_logo_src(?string $filename): ?string
+{
+    if (!$filename) {
+        return null;
+    }
+    $path = PUBLIC_PATH . '/uploads/brands/' . $filename;
+    if (!is_file($path)) {
+        return null;
+    }
+    return UploadService::brandUrl($filename);
+}
+
+function render_brand_logo(?string $filename, string $alt, string $class = 'brand-logo', ?array $brand = null): void
+{
+    $src = brand_logo_src($filename);
+    if ($src) {
+        echo '<span class="' . e($class) . '"><img src="' . e($src) . '" alt="' . e($alt) . '"></span>';
+        return;
+    }
+    $letter = mb_substr($alt !== '' ? $alt : '•', 0, 1);
+    echo '<span class="brand-logo-fallback ' . e($class) . '" aria-hidden="true">' . e($letter) . '</span>';
+}
+
+function contact_email(): string
+{
+    try {
+        return Settings::contactEmail();
+    } catch (Throwable $e) {
+        return '';
+    }
+}
+
+function locale_switch_href(string $locale): string
+{
+    $current = $_SERVER['REQUEST_URI'] ?? url('index.php');
+    if (!is_string($current) || !str_starts_with($current, '/') || str_starts_with($current, '//')) {
+        $current = url('index.php');
+    }
+    return url('lang.php?lang=' . $locale . '&back=' . rawurlencode($current));
+}
+
+function render_layout_start(string $title, bool $admin = false): void
+{
+    $GLOBALS['layout_admin'] = $admin;
+    $dir = I18n::dir();
+    $lang = I18n::locale();
+    ?>
+<!DOCTYPE html>
+<html lang="<?= e($lang) ?>" dir="<?= e($dir) ?>">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title><?= e($title) ?> · <?= e(t('app_short')) ?></title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="<?= e(url('assets/css/app.css')) ?>?v=<?= is_file(PUBLIC_PATH . '/assets/css/app.css') ? filemtime(PUBLIC_PATH . '/assets/css/app.css') : time() ?>">
+    <link rel="icon" href="<?= e(url('assets/img/logo.jpg')) ?>">
+</head>
+<body class="<?= $admin ? 'is-admin' : 'is-public' ?>">
+<header class="site-header">
+    <div class="wrap header-inner">
+        <a class="brand" href="<?= e(url($admin ? 'admin/index.php' : 'index.php')) ?>">
+            <span class="brand-mark">
+                <img src="<?= e(url('assets/img/logo.jpg')) ?>" alt="<?= e(t('app_name')) ?>">
+            </span>
+            <span class="brand-copy">
+                <strong><?= e($admin ? t('admin_title') : t('survey_title')) ?></strong>
+                <small><?= e(t('app_name')) ?></small>
+            </span>
+        </a>
+        <nav class="header-nav">
+            <div class="lang-switch" role="group" aria-label="<?= e(t('lang_switch')) ?>">
+                <a class="<?= $lang === 'ar' ? 'is-active' : '' ?>" href="<?= e(locale_switch_href('ar')) ?>" hreflang="ar" lang="ar">عربي</a>
+                <a class="<?= $lang === 'en' ? 'is-active' : '' ?>" href="<?= e(locale_switch_href('en')) ?>" hreflang="en" lang="en">English</a>
+            </div>
+            <?php if ($admin && Auth::check()): ?>
+                <a href="<?= e(url('admin/index.php')) ?>"><?= e(t('dashboard')) ?></a>
+                <a href="<?= e(url('admin/places.php')) ?>"><?= e(t('places')) ?></a>
+                <a href="<?= e(url('admin/questions.php')) ?>"><?= e(t('questions')) ?></a>
+                <a href="<?= e(url('admin/settings.php')) ?>"><?= e(t('settings')) ?></a>
+                <a href="<?= e(url('index.php')) ?>"><?= e(t('survey')) ?></a>
+                <a href="<?= e(url('admin/logout.php')) ?>"><?= e(t('logout')) ?></a>
+            <?php elseif ($admin): ?>
+                <a href="<?= e(url('index.php')) ?>"><?= e(t('survey')) ?></a>
+            <?php else: ?>
+                <a href="<?= e(url('admin/login.php')) ?>"><?= e(t('admin')) ?></a>
+            <?php endif; ?>
+        </nav>
+    </div>
+</header>
+<main class="site-main">
+    <?php
+}
+
+function render_layout_end(): void
+{
+    ?>
+</main>
+<footer class="site-footer">
+    <div class="wrap">
+        <strong><?= e(t('app_name')) ?></strong>
+        <?php $email = contact_email(); ?>
+        <?php if ($email !== ''): ?>
+            <a class="footer-email" href="mailto:<?= e($email) ?>"><?= e($email) ?></a>
+        <?php elseif (!empty($GLOBALS['layout_admin'])): ?>
+            <a class="footer-email is-empty" href="<?= e(url('admin/settings.php')) ?>"><?= e(t('footer_email_empty')) ?></a>
+        <?php endif; ?>
+    </div>
+</footer>
+</body>
+</html>
+    <?php
+}

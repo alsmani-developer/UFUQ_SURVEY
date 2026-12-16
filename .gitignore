@@ -1,0 +1,9 @@
+src/config.php
+public/uploads/surveys/*
+!public/uploads/surveys/.htaccess
+!public/uploads/surveys/index.html
+public/uploads/brands/*
+!public/uploads/brands/.htaccess
+!public/uploads/brands/index.html
+.DS_Store
+Thumbs.db

@@ -1,0 +1,10 @@
+RewriteEngine On
+RewriteBase /
+
+RewriteCond %{REQUEST_URI} ^/public/ [NC]
+RewriteRule ^ - [L]
+
+RewriteCond %{REQUEST_URI} ^/sql/ [NC]
+RewriteRule ^ - [L]
+
+RewriteRule ^(.*)$ public/$1 [L]
