@@ -27,7 +27,10 @@ $renderGallery = static function (array $images, string $extraClass = ''): void 
 render_layout_start(t('response_detail'), true);
 ?>
 <div class="wrap">
-    <p><a class="btn" href="<?= e(url('admin/index.php')) ?>"><?= e(t('back')) ?></a></p>
+    <p class="detail-actions">
+        <a class="btn" href="<?= e(url('admin/index.php')) ?>"><?= e(t('back')) ?></a>
+        <a class="btn btn-dark" href="<?= e(url('admin/response-pdf.php?id=' . (int) $row['id'])) ?>"><?= e(t('export_pdf')) ?></a>
+    </p>
     <section class="card">
         <h2><?= e(t('response_detail')) ?> · <?= (int) $row['id'] ?></h2>
         <div class="detail-grid">

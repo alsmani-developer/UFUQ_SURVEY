@@ -976,6 +976,18 @@ html[dir="rtl"] .response-invoice {
   object-fit: contain;
 }
 
+.detail-actions,
+.row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.detail-actions {
+  margin: 0 0 16px;
+}
+
 .detail-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;

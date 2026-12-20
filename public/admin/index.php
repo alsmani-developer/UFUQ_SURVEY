@@ -128,7 +128,12 @@ render_layout_start(t('dashboard'), true);
                             </div>
                         </td>
                         <td><?= e($row['created_at']) ?></td>
-                        <td><a class="btn" href="<?= e(url('admin/response.php?id=' . (int) $row['id'])) ?>"><?= e(t('view')) ?></a></td>
+                        <td>
+                            <div class="row-actions">
+                                <a class="btn" href="<?= e(url('admin/response.php?id=' . (int) $row['id'])) ?>"><?= e(t('view')) ?></a>
+                                <a class="btn" href="<?= e(url('admin/response-pdf.php?id=' . (int) $row['id'])) ?>"><?= e(t('export_pdf')) ?></a>
+                            </div>
+                        </td>
                     </tr>
                 <?php endforeach; ?>
                 </tbody>

@@ -1,4 +1,7 @@
 src/config.php
+/vendor/
+/storage/mpdf/*
+!/storage/mpdf/.gitkeep
 public/uploads/surveys/*
 !public/uploads/surveys/.htaccess
 !public/uploads/surveys/index.html

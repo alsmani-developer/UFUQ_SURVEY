@@ -98,6 +98,40 @@ final class SurveyService
         return I18n::locale() === 'en' ? (string) $row['title_en'] : (string) $row['title_ar'];
     }
 
+    public static function formatAnswer(array $question, string $text): string
+    {
+        $text = trim($text);
+        if ($text === '' || self::questionType($question) === 'text') {
+            return $text;
+        }
+
+        $parsed = self::parseAnswer($question, $text);
+        $choiceLabel = $parsed['choice'];
+        foreach (self::questionOptions($question) as $option) {
+            if ((string) ($option['value'] ?? '') === $parsed['choice']) {
+                $choiceLabel = self::optionLabel($option);
+                break;
+            }
+        }
+
+        $parts = [$choiceLabel];
+        if ($parsed['follow'] !== '') {
+            $followLabel = $parsed['follow'];
+            foreach (self::extraOptions($question, $parsed['choice']) as $option) {
+                if ((string) ($option['value'] ?? '') === $parsed['follow']) {
+                    $followLabel = self::optionLabel($option);
+                    break;
+                }
+            }
+            $parts[] = $followLabel;
+        }
+        if ($parsed['extra'] !== '') {
+            $parts[] = $parsed['extra'];
+        }
+
+        return implode(' · ', array_filter($parts, static fn ($part) => $part !== ''));
+    }
+
     public static function questionType(array $question): string
     {
         $type = (string) ($question['question_type'] ?? 'text');
@@ -511,7 +545,7 @@ final class SurveyService
     public static function answersForSurvey(int $surveyId): array
     {
         $stmt = Database::pdo()->prepare(
-            'SELECT a.question_id, a.answer_text, q.title_ar, q.title_en, q.sort_order
+            'SELECT a.question_id, a.answer_text, q.title_ar, q.title_en, q.question_type, q.options_json, q.sort_order
              FROM survey_answers a
              JOIN questions q ON q.id = a.question_id
              WHERE a.survey_id = ?

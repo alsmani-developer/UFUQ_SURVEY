@@ -21,6 +21,7 @@ require_once BASE_PATH . '/src/Auth.php';
 require_once BASE_PATH . '/src/UploadService.php';
 require_once BASE_PATH . '/src/SurveyService.php';
 require_once BASE_PATH . '/src/Settings.php';
+require_once BASE_PATH . '/src/PdfService.php';
 
 I18n::init();
 
