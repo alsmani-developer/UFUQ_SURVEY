@@ -141,10 +141,12 @@ function render_layout_start(string $title, bool $admin = false): void
     $lang = I18n::locale();
     ?>
 <!DOCTYPE html>
-<html lang="<?= e($lang) ?>" dir="<?= e($dir) ?>">
+<html lang="<?= e($lang) ?>" dir="<?= e($dir) ?>" translate="no" class="notranslate">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="google" content="notranslate">
+    <meta http-equiv="Content-Language" content="<?= e($lang) ?>">
     <title><?= e($title) ?> · <?= e(t('app_short')) ?></title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -185,6 +187,56 @@ function render_layout_start(string $title, bool $admin = false): void
     </div>
 </header>
 <main class="site-main">
+    <?php
+}
+
+function admin_flash_take(): array
+{
+    $flash = (string) ($_SESSION['admin_flash'] ?? '');
+    $error = (string) ($_SESSION['admin_error'] ?? '');
+    unset($_SESSION['admin_flash'], $_SESSION['admin_error']);
+    return [$flash, $error];
+}
+
+function render_delete_response_modal(string $actionUrl): void
+{
+    ?>
+    <div class="confirm-modal" id="delete-response-modal" hidden>
+        <div class="confirm-dialog" role="dialog" aria-modal="true" aria-labelledby="delete-response-title" aria-describedby="delete-response-body">
+            <div class="confirm-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8">
+                    <path d="M4 7h16"></path>
+                    <path d="M9 7V5h6v2"></path>
+                    <path d="M7 7l1 13h8l1-13"></path>
+                    <path d="M10 11v6M14 11v6"></path>
+                </svg>
+            </div>
+            <h2 id="delete-response-title"><?= e(t('delete_response_title')) ?></h2>
+            <p id="delete-response-body"><?= e(t('delete_response_body')) ?></p>
+            <div class="confirm-meta">
+                <div>
+                    <span><?= e(t('name')) ?></span>
+                    <b data-delete-name>—</b>
+                </div>
+                <div>
+                    <span><?= e(t('phone')) ?></span>
+                    <b data-delete-phone>—</b>
+                </div>
+                <div>
+                    <span>#</span>
+                    <b data-delete-id>—</b>
+                </div>
+            </div>
+            <form method="post" action="<?= e($actionUrl) ?>" class="confirm-actions">
+                <?= csrf_field() ?>
+                <input type="hidden" name="action" value="delete">
+                <input type="hidden" name="id" value="" data-delete-id-input>
+                <button class="btn" type="button" data-delete-cancel><?= e(t('delete_response_cancel')) ?></button>
+                <button class="btn btn-danger" type="submit"><?= e(t('delete_response_confirm')) ?></button>
+            </form>
+        </div>
+    </div>
+    <script src="<?= e(url('assets/js/admin.js')) ?>?v=<?= is_file(PUBLIC_PATH . '/assets/js/admin.js') ? filemtime(PUBLIC_PATH . '/assets/js/admin.js') : time() ?>"></script>
     <?php
 }
 

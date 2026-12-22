@@ -12,6 +12,22 @@ $filters = [
     'has_photos' => $_GET['has_photos'] ?? '',
 ];
 $page = (int) ($_GET['page'] ?? 1);
+[$flash, $error] = admin_flash_take();
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'delete') {
+    if (!csrf_verify()) {
+        $_SESSION['admin_error'] = t('csrf_error');
+    } else {
+        try {
+            $deleted = SurveyService::deleteResponse((int) ($_POST['id'] ?? 0));
+            $_SESSION[$deleted ? 'admin_flash' : 'admin_error'] = $deleted ? t('response_deleted') : t('response_not_found');
+        } catch (Throwable $e) {
+            $_SESSION['admin_error'] = t('response_delete_error');
+        }
+    }
+    $query = http_build_query(array_filter(array_merge($filters, ['page' => $page > 1 ? $page : '']), static fn ($v) => $v !== '' && $v !== null));
+    redirect('admin/index.php' . ($query !== '' ? '?' . $query : ''));
+}
 
 try {
     $brands = SurveyService::brands(false);
@@ -33,6 +49,8 @@ $qs = static function (array $extra = []) use ($filters): string {
 render_layout_start(t('dashboard'), true);
 ?>
 <div class="wrap">
+    <?php if ($flash): ?><p class="flash-ok"><?= e($flash) ?></p><?php endif; ?>
+    <?php if ($error): ?><p class="flash-error banner"><?= e($error) ?></p><?php endif; ?>
     <div class="stats">
         <div class="stat"><span><?= e(t('total_responses')) ?></span><b><?= (int) $stats['total'] ?></b></div>
         <div class="stat"><span><?= e(t('with_photos')) ?></span><b><?= (int) $stats['with_photos'] ?></b></div>
@@ -132,6 +150,14 @@ render_layout_start(t('dashboard'), true);
                             <div class="row-actions">
                                 <a class="btn" href="<?= e(url('admin/response.php?id=' . (int) $row['id'])) ?>"><?= e(t('view')) ?></a>
                                 <a class="btn" href="<?= e(url('admin/response-pdf.php?id=' . (int) $row['id'])) ?>"><?= e(t('export_pdf')) ?></a>
+                                <button
+                                    class="btn btn-danger-outline"
+                                    type="button"
+                                    data-delete-response
+                                    data-id="<?= (int) $row['id'] ?>"
+                                    data-name="<?= e($row['name']) ?>"
+                                    data-phone="<?= e($row['phone']) ?>"
+                                ><?= e(t('delete')) ?></button>
                             </div>
                         </td>
                     </tr>
@@ -150,4 +176,6 @@ render_layout_start(t('dashboard'), true);
     <?php endif; ?>
 </div>
 <?php
+$modalQuery = http_build_query(array_filter(array_merge($filters, ['page' => $page > 1 ? $page : '']), static fn ($v) => $v !== '' && $v !== null));
+render_delete_response_modal(url('admin/index.php' . ($modalQuery !== '' ? '?' . $modalQuery : '')));
 render_layout_end();

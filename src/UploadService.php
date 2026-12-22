@@ -128,13 +128,23 @@ final class UploadService
 
     public static function deleteBrandLogo(?string $filename): void
     {
+        self::deleteStoredFile(self::brandDir(), $filename);
+    }
+
+    public static function deleteSurveyImage(?string $filename): void
+    {
+        self::deleteStoredFile(self::dir(), $filename);
+    }
+
+    private static function deleteStoredFile(string $dir, ?string $filename): void
+    {
         if (!$filename) {
             return;
         }
         if (!preg_match('/^[a-zA-Z0-9._-]+$/', $filename)) {
             return;
         }
-        $path = self::brandDir() . '/' . $filename;
+        $path = $dir . '/' . $filename;
         if (is_file($path)) {
             @unlink($path);
         }

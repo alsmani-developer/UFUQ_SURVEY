@@ -759,6 +759,107 @@ select:focus-visible {
   border-color: var(--ink);
 }
 
+.btn-danger {
+  background: var(--danger);
+  color: #fff;
+  border-color: var(--danger);
+}
+
+.btn-danger-outline {
+  color: var(--danger);
+  border-color: #f0c2be;
+  background: #fff7f6;
+}
+
+.btn-danger-outline:hover,
+.btn-danger:hover {
+  filter: brightness(0.97);
+}
+
+body.has-modal {
+  overflow: hidden;
+}
+
+.confirm-modal[hidden] {
+  display: none !important;
+}
+
+.confirm-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(28, 28, 28, 0.48);
+  backdrop-filter: blur(6px);
+}
+
+.confirm-modal.is-open {
+  display: flex;
+}
+
+.confirm-dialog {
+  width: min(100%, 440px);
+  background: var(--white);
+  border-radius: 18px;
+  box-shadow: 0 24px 60px rgba(20, 20, 20, 0.18);
+  padding: 28px 24px 22px;
+  text-align: center;
+}
+
+.confirm-icon {
+  width: 58px;
+  height: 58px;
+  margin: 0 auto 14px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: var(--danger);
+  background: #fdecea;
+}
+
+.confirm-dialog h2 {
+  margin: 0 0 8px;
+  font-size: 1.25rem;
+}
+
+.confirm-dialog p {
+  margin: 0 0 16px;
+  color: var(--muted);
+}
+
+.confirm-meta {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 20px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fafafa;
+  text-align: start;
+}
+
+.confirm-meta div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.confirm-meta span {
+  color: var(--muted);
+}
+
+.confirm-actions {
+  display: flex;
+  gap: 10px;
+}
+
+.confirm-actions .btn {
+  flex: 1;
+}
+
 .thanks {
   text-align: center;
   padding: 48px 20px;

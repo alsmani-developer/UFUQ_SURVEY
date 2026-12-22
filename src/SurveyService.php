@@ -727,6 +727,43 @@ final class SurveyService
         return true;
     }
 
+    public static function deleteResponse(int $id): bool
+    {
+        if ($id < 1) {
+            return false;
+        }
+
+        $pdo = Database::pdo();
+        $exists = $pdo->prepare('SELECT id FROM surveys WHERE id = ?');
+        $exists->execute([$id]);
+        if (!$exists->fetchColumn()) {
+            return false;
+        }
+
+        $images = $pdo->prepare('SELECT filename FROM survey_images WHERE survey_id = ?');
+        $images->execute([$id]);
+        $files = array_column($images->fetchAll(), 'filename');
+
+        $pdo->beginTransaction();
+        try {
+            $pdo->prepare('DELETE FROM survey_answers WHERE survey_id = ?')->execute([$id]);
+            $pdo->prepare('DELETE FROM survey_images WHERE survey_id = ?')->execute([$id]);
+            $pdo->prepare('DELETE FROM surveys WHERE id = ?')->execute([$id]);
+            $pdo->commit();
+        } catch (Throwable $e) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            throw $e;
+        }
+
+        foreach ($files as $filename) {
+            UploadService::deleteSurveyImage((string) $filename);
+        }
+
+        return true;
+    }
+
     private static function where(array $filters, bool $includePhotos): array
     {
         $parts = ['1=1'];

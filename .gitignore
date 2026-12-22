@@ -5,7 +5,13 @@ src/config.php
 public/uploads/surveys/*
 !public/uploads/surveys/.htaccess
 !public/uploads/surveys/index.html
+!public/uploads/surveys/.gitignore
+public/uploads/brands/*
 !public/uploads/brands/.htaccess
 !public/uploads/brands/index.html
+!public/uploads/brands/.gitignore
+!public/uploads/brands/seed-kib.jpg
+!public/uploads/brands/seed-md.jpg
+!public/uploads/brands/seed-mlt.jpg
 .DS_Store
 Thumbs.db

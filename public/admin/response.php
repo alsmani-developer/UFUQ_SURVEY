@@ -3,11 +3,29 @@
 require dirname(__DIR__, 2) . '/src/bootstrap.php';
 Auth::requireLogin();
 
-$id = (int) ($_GET['id'] ?? 0);
+$id = (int) ($_GET['id'] ?? $_POST['id'] ?? 0);
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'delete') {
+    if (!csrf_verify()) {
+        $_SESSION['admin_error'] = t('csrf_error');
+        redirect('admin/response.php?id=' . $id);
+    }
+    try {
+        $deleted = SurveyService::deleteResponse($id);
+        $_SESSION[$deleted ? 'admin_flash' : 'admin_error'] = $deleted ? t('response_deleted') : t('response_not_found');
+    } catch (Throwable $e) {
+        $_SESSION['admin_error'] = t('response_delete_error');
+        redirect('admin/response.php?id=' . $id);
+    }
+    redirect('admin/index.php');
+}
+
 $row = $id ? SurveyService::find($id) : null;
 if (!$row) {
     redirect('admin/index.php');
 }
+
+[$flash, $error] = admin_flash_take();
 
 $invoiceImages = $row['invoice_images'] ?? [];
 $noteImages = $row['note_images'] ?? ($row['images'] ?? []);
@@ -27,9 +45,19 @@ $renderGallery = static function (array $images, string $extraClass = ''): void 
 render_layout_start(t('response_detail'), true);
 ?>
 <div class="wrap">
+    <?php if ($flash): ?><p class="flash-ok"><?= e($flash) ?></p><?php endif; ?>
+    <?php if ($error): ?><p class="flash-error banner"><?= e($error) ?></p><?php endif; ?>
     <p class="detail-actions">
         <a class="btn" href="<?= e(url('admin/index.php')) ?>"><?= e(t('back')) ?></a>
         <a class="btn btn-dark" href="<?= e(url('admin/response-pdf.php?id=' . (int) $row['id'])) ?>"><?= e(t('export_pdf')) ?></a>
+        <button
+            class="btn btn-danger-outline"
+            type="button"
+            data-delete-response
+            data-id="<?= (int) $row['id'] ?>"
+            data-name="<?= e($row['name']) ?>"
+            data-phone="<?= e($row['phone']) ?>"
+        ><?= e(t('delete_response')) ?></button>
     </p>
     <section class="card">
         <h2><?= e(t('response_detail')) ?> · <?= (int) $row['id'] ?></h2>
@@ -91,6 +119,6 @@ render_layout_start(t('response_detail'), true);
     <button type="button" class="btn"><?= e(t('lightbox_close')) ?></button>
     <img id="lightbox-img" alt="">
 </div>
-<script src="<?= e(url('assets/js/admin.js')) ?>"></script>
 <?php
+render_delete_response_modal(url('admin/response.php?id=' . (int) $row['id']));
 render_layout_end();
