@@ -77,9 +77,13 @@ return [
     'export_pdf' => 'Export PDF',
     'pdf_error' => 'Could not create the PDF. Make sure project libraries are installed, then try again.',
     'pdf_image_unavailable' => 'This image could not be displayed.',
+    'pdf_client_title' => 'Show customer details',
+    'pdf_client_body' => 'Do you want to show customer details in the PDF?',
     'responses' => 'Responses',
     'total_responses' => 'Total responses',
     'with_photos' => 'With photos',
+    'this_month' => 'Surveys this month',
+    'survey_number' => 'Survey number',
 
     'filter' => 'Filter',
     'all' => 'All',

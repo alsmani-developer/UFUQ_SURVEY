@@ -77,9 +77,13 @@ return [
     'export_pdf' => 'تصدير PDF',
     'pdf_error' => 'تعذر إنشاء ملف PDF. تأكد من تثبيت مكتبات المشروع ثم أعد المحاولة.',
     'pdf_image_unavailable' => 'تعذر عرض هذه الصورة.',
+    'pdf_client_title' => 'إظهار بيانات العميل',
+    'pdf_client_body' => 'هل تود إظهار بيانات العميل في الـ PDF؟',
     'responses' => 'التقييمات',
     'total_responses' => 'إجمالي التقييمات',
     'with_photos' => 'تقييمات بصور',
+    'this_month' => 'استبيانات هذا الشهر',
+    'survey_number' => 'رقم الاستبيان',
 
     'filter' => 'تصفية',
     'all' => 'الكل',

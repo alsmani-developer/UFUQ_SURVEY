@@ -4,6 +4,7 @@ require dirname(__DIR__, 2) . '/src/bootstrap.php';
 Auth::requireLogin();
 
 $filters = [
+    'id' => $_GET['id'] ?? '',
     'brand_id' => $_GET['brand_id'] ?? '',
     'region_id' => $_GET['region_id'] ?? '',
     'branch_id' => $_GET['branch_id'] ?? '',

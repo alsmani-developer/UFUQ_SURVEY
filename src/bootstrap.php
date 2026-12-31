@@ -240,6 +240,29 @@ function render_delete_response_modal(string $actionUrl): void
     <?php
 }
 
+function render_pdf_client_modal(): void
+{
+    ?>
+    <div class="confirm-modal" id="pdf-client-modal" hidden data-pdf-base="<?= e(url('admin/response-pdf.php')) ?>">
+        <div class="confirm-dialog" role="dialog" aria-modal="true" aria-labelledby="pdf-client-title" aria-describedby="pdf-client-body">
+            <div class="confirm-icon is-neutral" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8">
+                    <path d="M7 3h7l5 5v13H7z"></path>
+                    <path d="M14 3v5h5"></path>
+                    <path d="M9 13h6M9 17h4"></path>
+                </svg>
+            </div>
+            <h2 id="pdf-client-title"><?= e(t('pdf_client_title')) ?></h2>
+            <p id="pdf-client-body"><?= e(t('pdf_client_body')) ?></p>
+            <div class="confirm-actions">
+                <button class="btn" type="button" data-pdf-client="0"><?= e(t('no')) ?></button>
+                <button class="btn btn-dark" type="button" data-pdf-client="1"><?= e(t('yes')) ?></button>
+            </div>
+        </div>
+    </div>
+    <?php
+}
+
 function render_layout_end(): void
 {
     ?>

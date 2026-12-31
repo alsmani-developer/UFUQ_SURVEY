@@ -4,6 +4,7 @@ require dirname(__DIR__, 2) . '/src/bootstrap.php';
 Auth::requireLogin();
 
 $filters = [
+    'id' => $_GET['id'] ?? '',
     'brand_id' => $_GET['brand_id'] ?? '',
     'region_id' => $_GET['region_id'] ?? '',
     'branch_id' => $_GET['branch_id'] ?? '',
@@ -34,7 +35,7 @@ try {
     $regions = SurveyService::regions(false);
     $branches = SurveyService::branches(false);
     $stats = SurveyService::stats($filters);
-    $list = SurveyService::list($filters, $page, 15);
+    $list = SurveyService::list($filters, $page, 10);
 } catch (Throwable $e) {
     render_layout_start(t('dashboard'), true);
     echo '<div class="wrap"><p class="flash-error banner">' . e(t('db_error')) . '</p></div>';
@@ -53,6 +54,7 @@ render_layout_start(t('dashboard'), true);
     <?php if ($error): ?><p class="flash-error banner"><?= e($error) ?></p><?php endif; ?>
     <div class="stats">
         <div class="stat"><span><?= e(t('total_responses')) ?></span><b><?= (int) $stats['total'] ?></b></div>
+        <div class="stat"><span><?= e(t('this_month')) ?></span><b><?= (int) ($stats['this_month'] ?? 0) ?></b></div>
         <div class="stat"><span><?= e(t('with_photos')) ?></span><b><?= (int) $stats['with_photos'] ?></b></div>
     </div>
 
@@ -65,6 +67,9 @@ render_layout_start(t('dashboard'), true);
     </section>
 
     <form class="filter-bar" method="get">
+        <label><?= e(t('survey_number')) ?>
+            <input type="text" name="id" inputmode="numeric" value="<?= e((string) $filters['id']) ?>">
+        </label>
         <label><?= e(t('brand')) ?>
             <select name="brand_id">
                 <option value=""><?= e(t('all')) ?></option>
@@ -149,7 +154,7 @@ render_layout_start(t('dashboard'), true);
                         <td>
                             <div class="row-actions">
                                 <a class="btn" href="<?= e(url('admin/response.php?id=' . (int) $row['id'])) ?>"><?= e(t('view')) ?></a>
-                                <a class="btn" href="<?= e(url('admin/response-pdf.php?id=' . (int) $row['id'])) ?>"><?= e(t('export_pdf')) ?></a>
+                                <button class="btn" type="button" data-pdf-export data-id="<?= (int) $row['id'] ?>"><?= e(t('export_pdf')) ?></button>
                                 <button
                                     class="btn btn-danger-outline"
                                     type="button"
@@ -177,5 +182,6 @@ render_layout_start(t('dashboard'), true);
 </div>
 <?php
 $modalQuery = http_build_query(array_filter(array_merge($filters, ['page' => $page > 1 ? $page : '']), static fn ($v) => $v !== '' && $v !== null));
+render_pdf_client_modal();
 render_delete_response_modal(url('admin/index.php' . ($modalQuery !== '' ? '?' . $modalQuery : '')));
 render_layout_end();

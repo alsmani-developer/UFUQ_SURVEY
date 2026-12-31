@@ -49,7 +49,7 @@ render_layout_start(t('response_detail'), true);
     <?php if ($error): ?><p class="flash-error banner"><?= e($error) ?></p><?php endif; ?>
     <p class="detail-actions">
         <a class="btn" href="<?= e(url('admin/index.php')) ?>"><?= e(t('back')) ?></a>
-        <a class="btn btn-dark" href="<?= e(url('admin/response-pdf.php?id=' . (int) $row['id'])) ?>"><?= e(t('export_pdf')) ?></a>
+        <button class="btn btn-dark" type="button" data-pdf-export data-id="<?= (int) $row['id'] ?>"><?= e(t('export_pdf')) ?></button>
         <button
             class="btn btn-danger-outline"
             type="button"
@@ -120,5 +120,6 @@ render_layout_start(t('response_detail'), true);
     <img id="lightbox-img" alt="">
 </div>
 <?php
+render_pdf_client_modal();
 render_delete_response_modal(url('admin/response.php?id=' . (int) $row['id']));
 render_layout_end();

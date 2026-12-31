@@ -451,9 +451,16 @@ final class SurveyService
         );
         $photos->execute($params);
 
+        $month = $pdo->query(
+            "SELECT COUNT(*) FROM surveys
+             WHERE created_at >= DATE_FORMAT(CURDATE(), '%Y-%m-01')
+               AND created_at < DATE_FORMAT(DATE_ADD(CURDATE(), INTERVAL 1 MONTH), '%Y-%m-01')"
+        );
+
         return [
             'total' => $total,
             'with_photos' => (int) $photos->fetchColumn(),
+            'this_month' => (int) $month->fetchColumn(),
         ];
     }
 
@@ -768,6 +775,11 @@ final class SurveyService
     {
         $parts = ['1=1'];
         $params = [];
+        $surveyId = trim((string) ($filters['id'] ?? ''));
+        if ($surveyId !== '' && ctype_digit($surveyId) && (int) $surveyId > 0) {
+            $parts[] = 's.id = :id';
+            $params[':id'] = (int) $surveyId;
+        }
         if (!empty($filters['brand_id'])) {
             $parts[] = 's.brand_id = :brand_id';
             $params[':brand_id'] = (int) $filters['brand_id'];

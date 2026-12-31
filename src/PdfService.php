@@ -7,9 +7,9 @@ final class PdfService
     /** @var list<string> */
     private static array $tempFiles = [];
 
-    public static function downloadSurvey(array $row): never
+    public static function downloadSurvey(array $row, bool $includeClient = false): never
     {
-        $pdf = self::renderSurvey($row);
+        $pdf = self::renderSurvey($row, $includeClient);
         $filename = 'ufuq-survey-' . (int) $row['id'] . '.pdf';
         header('Content-Type: application/pdf');
         header('Content-Disposition: attachment; filename="' . $filename . '"');
@@ -19,7 +19,7 @@ final class PdfService
         exit;
     }
 
-    public static function renderSurvey(array $row): string
+    public static function renderSurvey(array $row, bool $includeClient = false): string
     {
         $autoload = BASE_PATH . '/vendor/autoload.php';
         if (!is_file($autoload)) {
@@ -31,8 +31,8 @@ final class PdfService
         self::$tempFiles = [];
 
         try {
-            $mpdf = self::makeEngine($tempDir);
-            $html = self::buildHtml($row, $tempDir);
+            $mpdf = self::makeEngine($tempDir, (int) $row['id']);
+            $html = self::buildHtml($row, $tempDir, $includeClient);
             $mpdf->WriteHTML($html);
             return $mpdf->Output('', \Mpdf\Output\Destination::STRING_RETURN);
         } finally {
@@ -40,7 +40,7 @@ final class PdfService
         }
     }
 
-    private static function makeEngine(string $tempDir): \Mpdf\Mpdf
+    private static function makeEngine(string $tempDir, int $surveyId): \Mpdf\Mpdf
     {
         $defaultConfig = (new \Mpdf\Config\ConfigVariables())->getDefaults();
         $fontDirs = $defaultConfig['fontDir'];
@@ -72,14 +72,14 @@ final class PdfService
 
         $rtl = I18n::dir() === 'rtl';
         $mpdf->SetDirectionality($rtl ? 'rtl' : 'ltr');
-        $mpdf->SetTitle(t('response_detail'));
+        $mpdf->SetTitle('#' . $surveyId);
         $mpdf->SetAuthor(t('app_name'));
         $mpdf->SetHTMLFooter(self::footerHtml());
 
         return $mpdf;
     }
 
-    private static function buildHtml(array $row, string $tempDir): string
+    private static function buildHtml(array $row, string $tempDir, bool $includeClient): string
     {
         $dir = I18n::dir();
         $lang = I18n::locale();
@@ -98,15 +98,18 @@ final class PdfService
         $html .= '<td class="hero-copy">';
         $html .= '<div class="eyebrow">' . e(t('app_name')) . '</div>';
         $html .= '<div class="hero-title">' . e(t('survey_title')) . '</div>';
-        $html .= '<div class="hero-sub">' . e(t('response_detail')) . ' · <span dir="ltr">#' . (int) $row['id'] . '</span></div>';
+        $html .= '<div class="hero-sub"><span dir="ltr">#' . (int) $row['id'] . '</span></div>';
         $html .= '</td></tr></table>';
 
         $html .= '<div class="section-title">' . e(t('visit_data')) . '</div>';
         $html .= '<table class="info" width="100%">';
+        if ($includeClient) {
+            $html .= '<tr>';
+            $html .= self::infoCell(t('name'), (string) $row['name']);
+            $html .= self::infoCell(t('phone'), (string) $row['phone'], true);
+            $html .= '</tr>';
+        }
         $html .= '<tr>';
-        $html .= self::infoCell(t('name'), (string) $row['name']);
-        $html .= self::infoCell(t('phone'), (string) $row['phone'], true);
-        $html .= '</tr><tr>';
         $brandValue = ($brandLogo ? '<img class="brand-logo" src="' . e($brandLogo) . '" width="22" height="22"> ' : '') . e($brandName);
         $html .= '<td class="info-cell"><div class="k">' . e(t('brand')) . '</div><div class="v">' . $brandValue . '</div></td>';
         $html .= self::infoCell(t('region'), $regionName);
